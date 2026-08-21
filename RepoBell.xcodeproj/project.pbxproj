@@ -20,6 +20,11 @@
         A1000000000000000000000B /* NotificationStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* NotificationStateStore.swift */; };
         A1000000000000000000000C /* NotificationLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* NotificationLedgerTests.swift */; };
         A1000000000000000000000D /* NotificationStateStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* NotificationStateStoreTests.swift */; };
+        A1000000000000000000000E /* GitHubAccountState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* GitHubAccountState.swift */; };
+        A1000000000000000000000F /* CommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* CommandRunner.swift */; };
+        A10000000000000000000010 /* GitHubCLIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* GitHubCLIClient.swift */; };
+        A10000000000000000000011 /* GitHubAuthenticationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* GitHubAuthenticationService.swift */; };
+        A10000000000000000000012 /* GitHubAuthenticationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* GitHubAuthenticationServiceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +53,11 @@
         A2000000000000000000000D /* NotificationStateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationStateStore.swift; sourceTree = "<group>"; };
         A2000000000000000000000E /* NotificationLedgerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationLedgerTests.swift; sourceTree = "<group>"; };
         A2000000000000000000000F /* NotificationStateStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationStateStoreTests.swift; sourceTree = "<group>"; };
+        A20000000000000000000010 /* GitHubAccountState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubAccountState.swift; sourceTree = "<group>"; };
+        A20000000000000000000011 /* CommandRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandRunner.swift; sourceTree = "<group>"; };
+        A20000000000000000000012 /* GitHubCLIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubCLIClient.swift; sourceTree = "<group>"; };
+        A20000000000000000000013 /* GitHubAuthenticationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubAuthenticationService.swift; sourceTree = "<group>"; };
+        A20000000000000000000014 /* GitHubAuthenticationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubAuthenticationServiceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,6 +93,7 @@
                 A70000000000000000000003 /* App */,
                 A70000000000000000000004 /* Models */,
                 A70000000000000000000005 /* Stores */,
+                A7000000000000000000000A /* Services */,
                 A70000000000000000000006 /* Support */,
                 A70000000000000000000007 /* Views */,
             );
@@ -102,6 +113,7 @@
             children = (
                 A2000000000000000000000A /* GitHubNotificationThread.swift */,
                 A2000000000000000000000B /* NotificationState.swift */,
+                A20000000000000000000010 /* GitHubAccountState.swift */,
                 A20000000000000000000002 /* PollingStatus.swift */,
             );
             path = Models;
@@ -125,6 +137,16 @@
             path = Support;
             sourceTree = "<group>";
         };
+        A7000000000000000000000A /* Services */ = {
+            isa = PBXGroup;
+            children = (
+                A20000000000000000000011 /* CommandRunner.swift */,
+                A20000000000000000000012 /* GitHubCLIClient.swift */,
+                A20000000000000000000013 /* GitHubAuthenticationService.swift */,
+            );
+            path = Services;
+            sourceTree = "<group>";
+        };
         A70000000000000000000007 /* Views */ = {
             isa = PBXGroup;
             children = (
@@ -140,6 +162,7 @@
                 A20000000000000000000007 /* AppStoreTests.swift */,
                 A2000000000000000000000E /* NotificationLedgerTests.swift */,
                 A2000000000000000000000F /* NotificationStateStoreTests.swift */,
+                A20000000000000000000014 /* GitHubAuthenticationServiceTests.swift */,
             );
             path = RepoBellTests;
             sourceTree = "<group>";
@@ -261,6 +284,10 @@
                 A10000000000000000000009 /* NotificationState.swift in Sources */,
                 A1000000000000000000000A /* NotificationLedger.swift in Sources */,
                 A1000000000000000000000B /* NotificationStateStore.swift in Sources */,
+                A1000000000000000000000E /* GitHubAccountState.swift in Sources */,
+                A1000000000000000000000F /* CommandRunner.swift in Sources */,
+                A10000000000000000000010 /* GitHubCLIClient.swift in Sources */,
+                A10000000000000000000011 /* GitHubAuthenticationService.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
@@ -271,6 +298,7 @@
                 A10000000000000000000007 /* AppStoreTests.swift in Sources */,
                 A1000000000000000000000C /* NotificationLedgerTests.swift in Sources */,
                 A1000000000000000000000D /* NotificationStateStoreTests.swift in Sources */,
+                A10000000000000000000012 /* GitHubAuthenticationServiceTests.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };

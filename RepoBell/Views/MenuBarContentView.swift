@@ -9,6 +9,10 @@ struct MenuBarContentView: View {
     private let inboxURL = URL(string: "https://github.com/notifications")!
 
     var body: some View {
+        Text(appStore.accountState.title)
+            .task {
+                await appStore.refreshAuthentication()
+            }
         Text(appStore.pollingStatus.title)
         Text("\(appStore.unreadCount) unread")
 
