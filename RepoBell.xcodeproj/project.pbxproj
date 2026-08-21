@@ -14,6 +14,12 @@
         A10000000000000000000005 /* MenuBarContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* MenuBarContentView.swift */; };
         A10000000000000000000006 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* SettingsView.swift */; };
         A10000000000000000000007 /* AppStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* AppStoreTests.swift */; };
+        A10000000000000000000008 /* GitHubNotificationThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* GitHubNotificationThread.swift */; };
+        A10000000000000000000009 /* NotificationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* NotificationState.swift */; };
+        A1000000000000000000000A /* NotificationLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* NotificationLedger.swift */; };
+        A1000000000000000000000B /* NotificationStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* NotificationStateStore.swift */; };
+        A1000000000000000000000C /* NotificationLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* NotificationLedgerTests.swift */; };
+        A1000000000000000000000D /* NotificationStateStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* NotificationStateStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -36,6 +42,12 @@
         A20000000000000000000007 /* AppStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreTests.swift; sourceTree = "<group>"; };
         A20000000000000000000008 /* RepoBell.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RepoBell.app; sourceTree = BUILT_PRODUCTS_DIR; };
         A20000000000000000000009 /* RepoBellTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RepoBellTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+        A2000000000000000000000A /* GitHubNotificationThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubNotificationThread.swift; sourceTree = "<group>"; };
+        A2000000000000000000000B /* NotificationState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationState.swift; sourceTree = "<group>"; };
+        A2000000000000000000000C /* NotificationLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationLedger.swift; sourceTree = "<group>"; };
+        A2000000000000000000000D /* NotificationStateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationStateStore.swift; sourceTree = "<group>"; };
+        A2000000000000000000000E /* NotificationLedgerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationLedgerTests.swift; sourceTree = "<group>"; };
+        A2000000000000000000000F /* NotificationStateStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationStateStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,6 +100,8 @@
         A70000000000000000000004 /* Models */ = {
             isa = PBXGroup;
             children = (
+                A2000000000000000000000A /* GitHubNotificationThread.swift */,
+                A2000000000000000000000B /* NotificationState.swift */,
                 A20000000000000000000002 /* PollingStatus.swift */,
             );
             path = Models;
@@ -97,6 +111,8 @@
             isa = PBXGroup;
             children = (
                 A20000000000000000000003 /* AppStore.swift */,
+                A2000000000000000000000C /* NotificationLedger.swift */,
+                A2000000000000000000000D /* NotificationStateStore.swift */,
             );
             path = Stores;
             sourceTree = "<group>";
@@ -122,6 +138,8 @@
             isa = PBXGroup;
             children = (
                 A20000000000000000000007 /* AppStoreTests.swift */,
+                A2000000000000000000000E /* NotificationLedgerTests.swift */,
+                A2000000000000000000000F /* NotificationStateStoreTests.swift */,
             );
             path = RepoBellTests;
             sourceTree = "<group>";
@@ -239,6 +257,10 @@
                 A10000000000000000000004 /* PreferenceKey.swift in Sources */,
                 A10000000000000000000005 /* MenuBarContentView.swift in Sources */,
                 A10000000000000000000006 /* SettingsView.swift in Sources */,
+                A10000000000000000000008 /* GitHubNotificationThread.swift in Sources */,
+                A10000000000000000000009 /* NotificationState.swift in Sources */,
+                A1000000000000000000000A /* NotificationLedger.swift in Sources */,
+                A1000000000000000000000B /* NotificationStateStore.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
@@ -247,6 +269,8 @@
             buildActionMask = 2147483647;
             files = (
                 A10000000000000000000007 /* AppStoreTests.swift in Sources */,
+                A1000000000000000000000C /* NotificationLedgerTests.swift in Sources */,
+                A1000000000000000000000D /* NotificationStateStoreTests.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
