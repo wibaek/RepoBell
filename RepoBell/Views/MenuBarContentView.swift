@@ -10,10 +10,7 @@ struct MenuBarContentView: View {
 
     var body: some View {
         Text(appStore.accountState.title)
-            .task {
-                await appStore.refreshAuthentication()
-            }
-        Text(appStore.pollingStatus.title)
+        Text(appStore.pollingSummary)
         Text("\(appStore.unreadCount) unread")
 
         Divider()

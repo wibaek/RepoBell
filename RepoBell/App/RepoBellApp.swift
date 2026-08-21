@@ -10,6 +10,9 @@ struct RepoBellApp: App {
             MenuBarContentView(appStore: appStore)
         } label: {
             Label("RepoBell", systemImage: appStore.pollingStatus.systemImage)
+                .task {
+                    await appStore.start()
+                }
         }
 
         Settings {

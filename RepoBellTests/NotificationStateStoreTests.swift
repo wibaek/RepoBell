@@ -42,6 +42,29 @@ final class NotificationStateStoreTests: XCTestCase {
         XCTAssertEqual(loadedState, state)
     }
 
+    func testLegacyStateWithoutUnreadCountUsesZero() async throws {
+        let fileURL = makeTemporaryFileURL()
+        defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let data = Data("""
+        {
+          "schemaVersion": 1,
+          "hasCompletedInitialSync": true,
+          "seenThreadUpdates": {},
+          "recentThreads": []
+        }
+        """.utf8)
+        try data.write(to: fileURL)
+        let store = NotificationStateStore(fileURL: fileURL)
+
+        let state = try await store.load()
+
+        XCTAssertEqual(state.unreadCount, 0)
+    }
+
     private func makeTemporaryFileURL() -> URL {
         FileManager.default.temporaryDirectory
             .appending(path: "RepoBellTests-\(UUID().uuidString)", directoryHint: .isDirectory)

@@ -1,24 +1,72 @@
+import Foundation
 import Observation
+
+protocol PollingSleeping: Sendable {
+    func sleep(for duration: TimeInterval) async throws
+}
+
+struct TaskPollingSleeper: PollingSleeping {
+    func sleep(for duration: TimeInterval) async throws {
+        try await Task.sleep(for: .seconds(max(0, duration)))
+    }
+}
 
 @MainActor
 @Observable
 final class AppStore {
     private(set) var pollingStatus: PollingStatus = .ready
+    private(set) var pollingIssue: PollingIssue?
     private(set) var unreadCount = 0
+    private(set) var recentNotifications: [GitHubNotificationThread] = []
     private(set) var accountState: GitHubAccountState = .checking
+    private(set) var lastSuccessfulCheckAt: Date?
+    private(set) var nextCheckAt: Date?
 
     private let authenticationService: any GitHubAuthenticating
+    private let pollingService: any NotificationPolling
+    private let sleeper: any PollingSleeping
+    private let retryPolicy: PollingRetryPolicy
+    private let now: @Sendable () -> Date
+    private var pollingTask: Task<Void, Never>?
+    private var consecutiveFailureCount = 0
 
-    init(authenticationService: any GitHubAuthenticating = GitHubAuthenticationService()) {
+    init(
+        authenticationService: any GitHubAuthenticating = GitHubAuthenticationService(),
+        pollingService: any NotificationPolling = NotificationPollingService(),
+        sleeper: any PollingSleeping = TaskPollingSleeper(),
+        retryPolicy: PollingRetryPolicy = PollingRetryPolicy(),
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
         self.authenticationService = authenticationService
+        self.pollingService = pollingService
+        self.sleeper = sleeper
+        self.retryPolicy = retryPolicy
+        self.now = now
     }
 
     var pollingActionTitle: String {
         pollingStatus == .paused ? "Resume Polling" : "Pause Polling"
     }
 
+    var pollingSummary: String {
+        pollingIssue?.title ?? pollingStatus.title
+    }
+
+    func start() async {
+        await refreshAuthentication()
+        startPolling()
+    }
+
     func togglePolling() {
-        pollingStatus = pollingStatus == .paused ? .ready : .paused
+        if pollingStatus == .paused {
+            pollingStatus = .ready
+            startPolling()
+        } else {
+            pollingTask?.cancel()
+            pollingTask = nil
+            pollingStatus = .paused
+            nextCheckAt = nil
+        }
     }
 
     func refreshAuthentication() async {
@@ -42,5 +90,94 @@ final class AppStore {
         } catch {
             accountState = .unavailable
         }
+    }
+
+    @discardableResult
+    func pollNow() async -> TimeInterval {
+        guard pollingStatus != .paused else {
+            return 0
+        }
+
+        pollingStatus = .polling
+        nextCheckAt = nil
+
+        do {
+            let result = try await pollingService.poll()
+            try Task.checkCancellation()
+
+            unreadCount = result.unreadCount
+            recentNotifications = result.recentThreads
+            pollingIssue = nil
+            pollingStatus = .ready
+            consecutiveFailureCount = 0
+            let checkDate = now()
+            lastSuccessfulCheckAt = checkDate
+            nextCheckAt = checkDate.addingTimeInterval(result.nextPollInterval)
+            if shouldRefreshAccountAfterSuccessfulPoll {
+                await refreshAuthentication()
+            }
+            return result.nextPollInterval
+        } catch is CancellationError {
+            return 0
+        } catch {
+            consecutiveFailureCount += 1
+            pollingIssue = PollingIssue(error: error)
+            updateAccountState(for: error)
+            pollingStatus = .ready
+
+            let delay = retryPolicy.delay(
+                after: error,
+                consecutiveFailureCount: consecutiveFailureCount
+            )
+            nextCheckAt = now().addingTimeInterval(delay)
+            return delay
+        }
+    }
+
+    private func startPolling() {
+        guard pollingTask == nil, pollingStatus != .paused else {
+            return
+        }
+
+        pollingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let delay = await self?.pollNow(),
+                      let sleeper = self?.sleeper
+                else {
+                    return
+                }
+                guard !Task.isCancelled, delay > 0 else {
+                    return
+                }
+
+                do {
+                    try await sleeper.sleep(for: delay)
+                } catch {
+                    return
+                }
+            }
+        }
+    }
+
+    private func updateAccountState(for error: Error) {
+        guard let error = error as? GitHubNotificationsError else {
+            return
+        }
+
+        switch error {
+        case .cliUnavailable:
+            accountState = .ghUnavailable
+        case .authenticationRequired:
+            accountState = .authenticationRequired
+        default:
+            break
+        }
+    }
+
+    private var shouldRefreshAccountAfterSuccessfulPoll: Bool {
+        if case .authenticated = accountState {
+            return false
+        }
+        return true
     }
 }

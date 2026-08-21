@@ -37,6 +37,10 @@ struct NotificationLedger {
         state.lastModified = value
     }
 
+    mutating func updateUnreadCount(_ value: Int) {
+        state.unreadCount = max(0, value)
+    }
+
     private mutating func mergeRecentThreads(
         _ threads: [GitHubNotificationThread],
         limit: Int
