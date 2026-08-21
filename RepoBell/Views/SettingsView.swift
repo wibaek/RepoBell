@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     let appStore: AppStore
 
+    @Environment(\.scenePhase) private var scenePhase
+
     @AppStorage(PreferenceKey.recentNotificationLimit)
     private var recentNotificationLimit = RepoBellPreferences.defaultRecentNotificationLimit
 
@@ -36,14 +38,48 @@ struct SettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+
+                Section("Startup") {
+                    Toggle("Launch RepoBell at login", isOn: launchAtLoginBinding)
+                        .disabled(appStore.launchAtLoginState == .unavailable)
+
+                    LabeledContent(
+                        "Login item",
+                        value: appStore.launchAtLoginState.title
+                    )
+
+                    if appStore.launchAtLoginState == .requiresApproval {
+                        Text("Allow RepoBell in System Settings to finish enabling it.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+
+                        Button("Open Login Items Settings") {
+                            appStore.openLoginItemsSettings()
+                        }
+                    }
+
+                    if let issue = appStore.launchAtLoginIssue {
+                        Text(issue.title)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                }
             }
             .formStyle(.grouped)
             .tabItem {
                 Label("General", systemImage: "gearshape")
             }
         }
-        .frame(width: 460, height: 300)
+        .frame(width: 460, height: 410)
         .scenePadding()
+        .onAppear {
+            appStore.refreshLaunchAtLoginState()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                appStore.refreshLaunchAtLoginState()
+            }
+        }
     }
 
     private var recentLimitBinding: Binding<Int> {
@@ -52,6 +88,13 @@ struct SettingsView: View {
                 RepoBellPreferences.validatedRecentNotificationLimit(recentNotificationLimit)
             },
             set: { recentNotificationLimit = $0 }
+        )
+    }
+
+    private var launchAtLoginBinding: Binding<Bool> {
+        Binding(
+            get: { appStore.launchAtLoginState.isRequested },
+            set: { appStore.setLaunchAtLoginEnabled($0) }
         )
     }
 }

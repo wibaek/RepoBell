@@ -220,6 +220,43 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(RepoBellPreferences.validatedRecentNotificationLimit(7), 10)
     }
 
+    func testLaunchAtLoginUpdatesFromSystemService() {
+        let launchAtLogin = StubLaunchAtLoginService(state: .disabled)
+        let store = AppStore(launchAtLoginService: launchAtLogin)
+
+        store.setLaunchAtLoginEnabled(true)
+
+        XCTAssertEqual(launchAtLogin.setEnabledValues, [true])
+        XCTAssertEqual(store.launchAtLoginState, .enabled)
+        XCTAssertNil(store.launchAtLoginIssue)
+    }
+
+    func testLaunchAtLoginFailureKeepsActualStateAndShowsIssue() {
+        let launchAtLogin = StubLaunchAtLoginService(
+            state: .disabled,
+            shouldFail: true
+        )
+        let store = AppStore(launchAtLoginService: launchAtLogin)
+
+        store.setLaunchAtLoginEnabled(true)
+
+        XCTAssertEqual(store.launchAtLoginState, .disabled)
+        XCTAssertEqual(store.launchAtLoginIssue, .updateFailed)
+    }
+
+    func testRefreshingLaunchAtLoginStateClearsPreviousIssue() {
+        let launchAtLogin = StubLaunchAtLoginService(
+            state: .disabled,
+            shouldFail: true
+        )
+        let store = AppStore(launchAtLoginService: launchAtLogin)
+
+        store.setLaunchAtLoginEnabled(true)
+        store.refreshLaunchAtLoginState()
+
+        XCTAssertNil(store.launchAtLoginIssue)
+    }
+
     private func makeThread(id: String) -> GitHubNotificationThread {
         GitHubNotificationThread(
             id: id,
@@ -327,4 +364,30 @@ private actor StubNotificationReadService: GitHubNotificationMarkingRead {
         }
         markedThreadIDs.append(id)
     }
+}
+
+@MainActor
+private final class StubLaunchAtLoginService: LaunchAtLoginControlling {
+    var state: LaunchAtLoginState
+    private(set) var setEnabledValues: [Bool] = []
+    private let shouldFail: Bool
+
+    init(state: LaunchAtLoginState, shouldFail: Bool = false) {
+        self.state = state
+        self.shouldFail = shouldFail
+    }
+
+    func setEnabled(_ enabled: Bool) throws {
+        setEnabledValues.append(enabled)
+        if shouldFail {
+            throw LaunchAtLoginTestError.updateFailed
+        }
+        state = enabled ? .enabled : .disabled
+    }
+
+    func openSystemSettings() {}
+}
+
+private enum LaunchAtLoginTestError: Error {
+    case updateFailed
 }

@@ -20,6 +20,8 @@ final class AppStore {
     private(set) var recentNotifications: [GitHubNotificationThread] = []
     private(set) var accountState: GitHubAccountState = .checking
     private(set) var notificationPermission: NotificationPermissionState = .unknown
+    private(set) var launchAtLoginState: LaunchAtLoginState = .disabled
+    private(set) var launchAtLoginIssue: LaunchAtLoginIssue?
     private(set) var lastSuccessfulCheckAt: Date?
     private(set) var nextCheckAt: Date?
 
@@ -27,6 +29,7 @@ final class AppStore {
     private let pollingService: any NotificationPolling
     private let systemNotifications: any SystemNotificationDelivering
     private let readService: any GitHubNotificationMarkingRead
+    private let launchAtLoginService: any LaunchAtLoginControlling
     private let sleeper: any PollingSleeping
     private let retryPolicy: PollingRetryPolicy
     private let now: @Sendable () -> Date
@@ -38,6 +41,7 @@ final class AppStore {
         pollingService: any NotificationPolling = NotificationPollingService(),
         systemNotifications: any SystemNotificationDelivering = SystemNotificationService(),
         readService: any GitHubNotificationMarkingRead = GitHubNotificationReadService(),
+        launchAtLoginService: any LaunchAtLoginControlling = LaunchAtLoginService(),
         sleeper: any PollingSleeping = TaskPollingSleeper(),
         retryPolicy: PollingRetryPolicy = PollingRetryPolicy(),
         now: @escaping @Sendable () -> Date = Date.init
@@ -46,6 +50,7 @@ final class AppStore {
         self.pollingService = pollingService
         self.systemNotifications = systemNotifications
         self.readService = readService
+        self.launchAtLoginService = launchAtLoginService
         self.sleeper = sleeper
         self.retryPolicy = retryPolicy
         self.now = now
@@ -74,9 +79,33 @@ final class AppStore {
     }
 
     func start() async {
+        refreshLaunchAtLoginState()
         notificationPermission = await systemNotifications.requestPermission()
         await refreshAuthentication()
         startPolling()
+    }
+
+    func refreshLaunchAtLoginState(clearingIssue: Bool = true) {
+        launchAtLoginState = launchAtLoginService.state
+        if clearingIssue {
+            launchAtLoginIssue = nil
+        }
+    }
+
+    func setLaunchAtLoginEnabled(_ enabled: Bool) {
+        launchAtLoginIssue = nil
+        do {
+            try launchAtLoginService.setEnabled(enabled)
+        } catch {
+            launchAtLoginIssue = .updateFailed
+            refreshLaunchAtLoginState(clearingIssue: false)
+            return
+        }
+        refreshLaunchAtLoginState()
+    }
+
+    func openLoginItemsSettings() {
+        launchAtLoginService.openSystemSettings()
     }
 
     func togglePolling() {
