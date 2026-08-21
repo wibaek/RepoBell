@@ -104,4 +104,22 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 - **시스템 알림이 보이지 않음**: macOS 시스템 설정의 알림에서 RepoBell 권한을 확인합니다.
 - **로그인 항목이 Approval required로 표시됨**: RepoBell 설정의 **Open Login Items Settings**를 눌러 macOS에서 허용합니다.
 
-현재 저장소는 개발 빌드를 제공합니다. 배포용 서명, notarization, 설치 패키지는 아직 포함하지 않으므로 로그인 항목은 최종적으로 설치되고 안정적으로 서명된 앱 번들에서 검증해야 합니다.
+로그인 항목은 개발 빌드가 아니라 `/Applications`에 설치한 공증 배포 앱에서 최종 검증해야 합니다.
+
+## 직접 배포
+
+Release 구성은 Team `B8PKV4NW7H`의 Developer ID Application 인증서와 Hardened Runtime을 사용합니다. 릴리스 전에 `RepoBellNotary`라는 이름으로 `notarytool` 자격 증명을 로그인 Keychain에 저장해야 합니다.
+
+서명된 Universal Archive와 공증 제출용 ZIP만 검증하려면 dry run을 실행합니다. 이 모드에서는 Apple 공증 서비스에 업로드하지 않습니다.
+
+```bash
+./script/release.sh --dry-run
+```
+
+공증, ticket staple, Gatekeeper 검증과 최종 ZIP 생성을 실행합니다. 실제 릴리스는 변경 사항이 없는 작업 트리에서만 진행됩니다.
+
+```bash
+./script/release.sh
+```
+
+성공하면 `dist/RepoBell-<version>.zip`과 Homebrew Cask에서 사용할 SHA-256 파일이 생성됩니다. 배포 ZIP은 공증 ticket을 앱에 staple한 뒤 새로 생성됩니다.
