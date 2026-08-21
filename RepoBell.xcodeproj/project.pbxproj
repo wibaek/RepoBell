@@ -25,6 +25,10 @@
         A10000000000000000000010 /* GitHubCLIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* GitHubCLIClient.swift */; };
         A10000000000000000000011 /* GitHubAuthenticationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* GitHubAuthenticationService.swift */; };
         A10000000000000000000012 /* GitHubAuthenticationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* GitHubAuthenticationServiceTests.swift */; };
+        A10000000000000000000013 /* GitHubNotificationsFetchResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* GitHubNotificationsFetchResult.swift */; };
+        A10000000000000000000014 /* GitHubAPIResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* GitHubAPIResponse.swift */; };
+        A10000000000000000000015 /* GitHubNotificationsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* GitHubNotificationsService.swift */; };
+        A10000000000000000000016 /* GitHubNotificationsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* GitHubNotificationsServiceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +62,10 @@
         A20000000000000000000012 /* GitHubCLIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubCLIClient.swift; sourceTree = "<group>"; };
         A20000000000000000000013 /* GitHubAuthenticationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubAuthenticationService.swift; sourceTree = "<group>"; };
         A20000000000000000000014 /* GitHubAuthenticationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubAuthenticationServiceTests.swift; sourceTree = "<group>"; };
+        A20000000000000000000015 /* GitHubNotificationsFetchResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubNotificationsFetchResult.swift; sourceTree = "<group>"; };
+        A20000000000000000000016 /* GitHubAPIResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubAPIResponse.swift; sourceTree = "<group>"; };
+        A20000000000000000000017 /* GitHubNotificationsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubNotificationsService.swift; sourceTree = "<group>"; };
+        A20000000000000000000018 /* GitHubNotificationsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubNotificationsServiceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +122,7 @@
                 A2000000000000000000000A /* GitHubNotificationThread.swift */,
                 A2000000000000000000000B /* NotificationState.swift */,
                 A20000000000000000000010 /* GitHubAccountState.swift */,
+                A20000000000000000000015 /* GitHubNotificationsFetchResult.swift */,
                 A20000000000000000000002 /* PollingStatus.swift */,
             );
             path = Models;
@@ -141,8 +150,10 @@
             isa = PBXGroup;
             children = (
                 A20000000000000000000011 /* CommandRunner.swift */,
+                A20000000000000000000016 /* GitHubAPIResponse.swift */,
                 A20000000000000000000012 /* GitHubCLIClient.swift */,
                 A20000000000000000000013 /* GitHubAuthenticationService.swift */,
+                A20000000000000000000017 /* GitHubNotificationsService.swift */,
             );
             path = Services;
             sourceTree = "<group>";
@@ -163,6 +174,7 @@
                 A2000000000000000000000E /* NotificationLedgerTests.swift */,
                 A2000000000000000000000F /* NotificationStateStoreTests.swift */,
                 A20000000000000000000014 /* GitHubAuthenticationServiceTests.swift */,
+                A20000000000000000000018 /* GitHubNotificationsServiceTests.swift */,
             );
             path = RepoBellTests;
             sourceTree = "<group>";
@@ -288,6 +300,9 @@
                 A1000000000000000000000F /* CommandRunner.swift in Sources */,
                 A10000000000000000000010 /* GitHubCLIClient.swift in Sources */,
                 A10000000000000000000011 /* GitHubAuthenticationService.swift in Sources */,
+                A10000000000000000000013 /* GitHubNotificationsFetchResult.swift in Sources */,
+                A10000000000000000000014 /* GitHubAPIResponse.swift in Sources */,
+                A10000000000000000000015 /* GitHubNotificationsService.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
@@ -299,6 +314,7 @@
                 A1000000000000000000000C /* NotificationLedgerTests.swift in Sources */,
                 A1000000000000000000000D /* NotificationStateStoreTests.swift in Sources */,
                 A10000000000000000000012 /* GitHubAuthenticationServiceTests.swift in Sources */,
+                A10000000000000000000016 /* GitHubNotificationsServiceTests.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
