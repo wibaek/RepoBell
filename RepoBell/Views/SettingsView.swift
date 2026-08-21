@@ -1,29 +1,57 @@
 import SwiftUI
 
 struct SettingsView: View {
+    let appStore: AppStore
+
     @AppStorage(PreferenceKey.recentNotificationLimit)
-    private var recentNotificationLimit = 10
+    private var recentNotificationLimit = RepoBellPreferences.defaultRecentNotificationLimit
 
     @AppStorage(PreferenceKey.markAsReadOnOpen)
-    private var markAsReadOnOpen = true
+    private var markAsReadOnOpen = RepoBellPreferences.defaultMarkAsReadOnOpen
 
     var body: some View {
         TabView {
             Form {
-                Picker("Recent notifications", selection: $recentNotificationLimit) {
-                    Text("5").tag(5)
-                    Text("10").tag(10)
-                    Text("20").tag(20)
+                Section("Notifications") {
+                    Picker("Recent notifications", selection: recentLimitBinding) {
+                        ForEach(RepoBellPreferences.recentNotificationLimits, id: \.self) { limit in
+                            Text("\(limit)").tag(limit)
+                        }
+                    }
+
+                    Toggle(
+                        "Mark GitHub thread as read after opening",
+                        isOn: $markAsReadOnOpen
+                    )
+
+                    LabeledContent(
+                        "System notifications",
+                        value: appStore.notificationPermission.title
+                    )
                 }
 
-                Toggle("Mark as read when opened", isOn: $markAsReadOnOpen)
+                Section("GitHub") {
+                    LabeledContent("Account", value: appStore.accountState.title)
+                    Text("RepoBell uses the active login from the GitHub CLI (gh).")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             .formStyle(.grouped)
             .tabItem {
                 Label("General", systemImage: "gearshape")
             }
         }
-        .frame(width: 440, height: 220)
+        .frame(width: 460, height: 300)
         .scenePadding()
+    }
+
+    private var recentLimitBinding: Binding<Int> {
+        Binding(
+            get: {
+                RepoBellPreferences.validatedRecentNotificationLimit(recentNotificationLimit)
+            },
+            set: { recentNotificationLimit = $0 }
+        )
     }
 }

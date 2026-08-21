@@ -12,7 +12,7 @@ protocol NotificationPolling: Sendable {
 }
 
 actor NotificationPollingService: NotificationPolling {
-    static let defaultRecentLimit = 20
+    static let defaultRecentLimit = RepoBellPreferences.maximumRecentNotificationLimit
 
     private let notificationsService: any GitHubNotificationsFetching
     private let webURLResolver: any GitHubWebURLResolving

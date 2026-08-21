@@ -155,6 +155,71 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(systemNotifications.deliveredThreads, [changedThread])
     }
 
+    func testMarkThreadAsReadUpdatesMenuSnapshotAfterGitHubSucceeds() async {
+        let thread = makeThread(id: "42")
+        let readService = StubNotificationReadService()
+        let store = AppStore(
+            pollingService: StubNotificationPoller(result: .success(NotificationPollingResult(
+                changedThreads: [],
+                recentThreads: [thread],
+                unreadCount: 3,
+                nextPollInterval: 60
+            ))),
+            systemNotifications: StubSystemNotifications(),
+            readService: readService
+        )
+
+        _ = await store.pollNow()
+        let didMarkRead = await store.markThreadAsRead(thread)
+        let markedThreadIDs = await readService.markedThreadIDs
+
+        XCTAssertTrue(didMarkRead)
+        XCTAssertEqual(markedThreadIDs, ["42"])
+        XCTAssertEqual(store.unreadCount, 2)
+        XCTAssertEqual(store.recentNotifications.first?.unread, false)
+    }
+
+    func testMarkThreadAsReadKeepsMenuSnapshotWhenGitHubFails() async {
+        let thread = makeThread(id: "42")
+        let store = AppStore(
+            pollingService: StubNotificationPoller(result: .success(NotificationPollingResult(
+                changedThreads: [],
+                recentThreads: [thread],
+                unreadCount: 3,
+                nextPollInterval: 60
+            ))),
+            systemNotifications: StubSystemNotifications(),
+            readService: StubNotificationReadService(shouldFail: true)
+        )
+
+        _ = await store.pollNow()
+        let didMarkRead = await store.markThreadAsRead(thread)
+
+        XCTAssertFalse(didMarkRead)
+        XCTAssertEqual(store.unreadCount, 3)
+        XCTAssertEqual(store.recentNotifications.first?.unread, true)
+    }
+
+    func testMenuBarStateShowsUnreadBadgeAndValidatesRecentLimit() async {
+        let thread = makeThread(id: "42")
+        let store = AppStore(
+            pollingService: StubNotificationPoller(result: .success(NotificationPollingResult(
+                changedThreads: [],
+                recentThreads: [thread],
+                unreadCount: 1,
+                nextPollInterval: 60
+            ))),
+            systemNotifications: StubSystemNotifications()
+        )
+
+        _ = await store.pollNow()
+
+        XCTAssertEqual(store.menuBarSystemImage, "bell.badge.fill")
+        XCTAssertEqual(store.menuBarAccessibilityLabel, "RepoBell, 1 unread, Ready")
+        XCTAssertEqual(RepoBellPreferences.validatedRecentNotificationLimit(50), 50)
+        XCTAssertEqual(RepoBellPreferences.validatedRecentNotificationLimit(7), 10)
+    }
+
     private func makeThread(id: String) -> GitHubNotificationThread {
         GitHubNotificationThread(
             id: id,
@@ -245,5 +310,21 @@ private final class StubSystemNotifications: SystemNotificationDelivering {
     func deliver(_ threads: [GitHubNotificationThread]) async -> Int {
         deliveredThreads.append(contentsOf: threads)
         return threads.count
+    }
+}
+
+private actor StubNotificationReadService: GitHubNotificationMarkingRead {
+    private(set) var markedThreadIDs: [String] = []
+    private let shouldFail: Bool
+
+    init(shouldFail: Bool = false) {
+        self.shouldFail = shouldFail
+    }
+
+    func markThreadAsRead(id: String) async throws {
+        if shouldFail {
+            throw GitHubNotificationReadError.requestFailed
+        }
+        markedThreadIDs.append(id)
     }
 }

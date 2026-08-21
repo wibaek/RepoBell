@@ -26,6 +26,7 @@ final class AppStore {
     private let authenticationService: any GitHubAuthenticating
     private let pollingService: any NotificationPolling
     private let systemNotifications: any SystemNotificationDelivering
+    private let readService: any GitHubNotificationMarkingRead
     private let sleeper: any PollingSleeping
     private let retryPolicy: PollingRetryPolicy
     private let now: @Sendable () -> Date
@@ -36,6 +37,7 @@ final class AppStore {
         authenticationService: any GitHubAuthenticating = GitHubAuthenticationService(),
         pollingService: any NotificationPolling = NotificationPollingService(),
         systemNotifications: any SystemNotificationDelivering = SystemNotificationService(),
+        readService: any GitHubNotificationMarkingRead = GitHubNotificationReadService(),
         sleeper: any PollingSleeping = TaskPollingSleeper(),
         retryPolicy: PollingRetryPolicy = PollingRetryPolicy(),
         now: @escaping @Sendable () -> Date = Date.init
@@ -43,6 +45,7 @@ final class AppStore {
         self.authenticationService = authenticationService
         self.pollingService = pollingService
         self.systemNotifications = systemNotifications
+        self.readService = readService
         self.sleeper = sleeper
         self.retryPolicy = retryPolicy
         self.now = now
@@ -54,6 +57,20 @@ final class AppStore {
 
     var pollingSummary: String {
         pollingIssue?.title ?? pollingStatus.title
+    }
+
+    var menuBarSystemImage: String {
+        if pollingIssue != nil {
+            return "exclamationmark.triangle"
+        }
+        if pollingStatus == .ready, unreadCount > 0 {
+            return "bell.badge.fill"
+        }
+        return pollingStatus.systemImage
+    }
+
+    var menuBarAccessibilityLabel: String {
+        "RepoBell, \(unreadCount) unread, \(pollingSummary)"
     }
 
     func start() async {
@@ -95,6 +112,29 @@ final class AppStore {
         } catch {
             accountState = .unavailable
         }
+    }
+
+    @discardableResult
+    func markThreadAsRead(_ thread: GitHubNotificationThread) async -> Bool {
+        guard thread.unread else {
+            return true
+        }
+
+        do {
+            try await readService.markThreadAsRead(id: thread.id)
+        } catch {
+            return false
+        }
+
+        guard let index = recentNotifications.firstIndex(where: { $0.id == thread.id }),
+              recentNotifications[index].unread
+        else {
+            return true
+        }
+
+        recentNotifications[index].unread = false
+        unreadCount = max(0, unreadCount - 1)
+        return true
     }
 
     @discardableResult

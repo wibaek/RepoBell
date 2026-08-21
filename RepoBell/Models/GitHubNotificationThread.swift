@@ -6,11 +6,34 @@ struct GitHubNotificationThread: Codable, Identifiable, Equatable, Sendable {
     let title: String
     let subjectType: GitHubSubjectType
     let reason: String
-    let unread: Bool
+    var unread: Bool
     let updatedAt: Date
     let subjectAPIURL: URL?
     let latestCommentAPIURL: URL?
     var webURL: URL?
+}
+
+extension GitHubSubjectType {
+    var systemImage: String {
+        switch self {
+        case .issue:
+            "exclamationmark.circle"
+        case .pullRequest:
+            "arrow.triangle.branch"
+        case .discussion:
+            "bubble.left.and.bubble.right"
+        case .commit:
+            "number"
+        case .release:
+            "tag"
+        case .repositoryInvitation:
+            "person.badge.plus"
+        case .checkSuite:
+            "checkmark.circle"
+        case .unknown:
+            "bell"
+        }
+    }
 }
 
 enum GitHubSubjectType: Equatable, Hashable, Sendable {

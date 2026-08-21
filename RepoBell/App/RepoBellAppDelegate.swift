@@ -71,6 +71,10 @@ final class RepoBellAppDelegate: NSObject, NSApplicationDelegate, UNUserNotifica
             return
         }
 
+        guard UserDefaults.standard.bool(forKey: PreferenceKey.markAsReadOnOpen) else {
+            return
+        }
+
         try? await readService.markThreadAsRead(id: target.threadID)
     }
 }

@@ -5,6 +5,17 @@ enum NotificationPermissionState: Equatable {
     case unknown
     case authorized
     case denied
+
+    var title: String {
+        switch self {
+        case .unknown:
+            "Not determined"
+        case .authorized:
+            "Allowed"
+        case .denied:
+            "Disabled in System Settings"
+        }
+    }
 }
 
 enum RepoBellNotificationUserInfoKey {
