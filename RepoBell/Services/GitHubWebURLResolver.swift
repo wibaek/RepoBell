@@ -25,7 +25,7 @@ actor GitHubWebURLResolver: GitHubWebURLResolving {
 
     func resolveWebURL(for thread: GitHubNotificationThread) async throws -> URL {
         if let webURL = thread.webURL,
-           Self.isSafeGitHubWebURL(webURL)
+           GitHubURLPolicy.isSafeWebURL(webURL)
         {
             return webURL
         }
@@ -111,7 +111,7 @@ actor GitHubWebURLResolver: GitHubWebURLResolving {
         }
         let value = output.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let webURL = URL(string: value),
-              Self.isSafeGitHubWebURL(webURL)
+              GitHubURLPolicy.isSafeWebURL(webURL)
         else {
             throw GitHubWebURLResolutionError.invalidResponse
         }
@@ -138,17 +138,6 @@ actor GitHubWebURLResolver: GitHubWebURLResolving {
             endpoint += "?\(query)"
         }
         return endpoint
-    }
-
-    private static func isSafeGitHubWebURL(_ url: URL) -> Bool {
-        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            return false
-        }
-        return components.scheme?.lowercased() == "https"
-            && components.host?.lowercased() == "github.com"
-            && components.user == nil
-            && components.password == nil
-            && components.port == nil
     }
 
     private static func uniqueCandidates(_ values: [URL?]) -> [URL] {

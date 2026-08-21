@@ -134,6 +134,27 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(store.accountState, .authenticated(.init(login: "wibaek")))
     }
 
+    func testSuccessfulPollDeliversChangedThreadsToSystemNotifications() async {
+        let changedThread = makeThread(id: "42")
+        let systemNotifications = StubSystemNotifications()
+        let store = AppStore(
+            authenticationService: StubGitHubAuthenticator(
+                result: .success(.init(login: "wibaek"))
+            ),
+            pollingService: StubNotificationPoller(result: .success(NotificationPollingResult(
+                changedThreads: [changedThread],
+                recentThreads: [changedThread],
+                unreadCount: 1,
+                nextPollInterval: 60
+            ))),
+            systemNotifications: systemNotifications
+        )
+
+        _ = await store.pollNow()
+
+        XCTAssertEqual(systemNotifications.deliveredThreads, [changedThread])
+    }
+
     private func makeThread(id: String) -> GitHubNotificationThread {
         GitHubNotificationThread(
             id: id,
@@ -211,4 +232,18 @@ private extension NotificationPollingResult {
         unreadCount: 0,
         nextPollInterval: 3_600
     )
+}
+
+@MainActor
+private final class StubSystemNotifications: SystemNotificationDelivering {
+    private(set) var deliveredThreads: [GitHubNotificationThread] = []
+
+    func requestPermission() async -> NotificationPermissionState {
+        .authorized
+    }
+
+    func deliver(_ threads: [GitHubNotificationThread]) async -> Int {
+        deliveredThreads.append(contentsOf: threads)
+        return threads.count
+    }
 }

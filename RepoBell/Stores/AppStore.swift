@@ -19,11 +19,13 @@ final class AppStore {
     private(set) var unreadCount = 0
     private(set) var recentNotifications: [GitHubNotificationThread] = []
     private(set) var accountState: GitHubAccountState = .checking
+    private(set) var notificationPermission: NotificationPermissionState = .unknown
     private(set) var lastSuccessfulCheckAt: Date?
     private(set) var nextCheckAt: Date?
 
     private let authenticationService: any GitHubAuthenticating
     private let pollingService: any NotificationPolling
+    private let systemNotifications: any SystemNotificationDelivering
     private let sleeper: any PollingSleeping
     private let retryPolicy: PollingRetryPolicy
     private let now: @Sendable () -> Date
@@ -33,12 +35,14 @@ final class AppStore {
     init(
         authenticationService: any GitHubAuthenticating = GitHubAuthenticationService(),
         pollingService: any NotificationPolling = NotificationPollingService(),
+        systemNotifications: any SystemNotificationDelivering = SystemNotificationService(),
         sleeper: any PollingSleeping = TaskPollingSleeper(),
         retryPolicy: PollingRetryPolicy = PollingRetryPolicy(),
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.authenticationService = authenticationService
         self.pollingService = pollingService
+        self.systemNotifications = systemNotifications
         self.sleeper = sleeper
         self.retryPolicy = retryPolicy
         self.now = now
@@ -53,6 +57,7 @@ final class AppStore {
     }
 
     func start() async {
+        notificationPermission = await systemNotifications.requestPermission()
         await refreshAuthentication()
         startPolling()
     }
@@ -107,6 +112,7 @@ final class AppStore {
 
             unreadCount = result.unreadCount
             recentNotifications = result.recentThreads
+            _ = await systemNotifications.deliver(result.changedThreads)
             pollingIssue = nil
             pollingStatus = .ready
             consecutiveFailureCount = 0

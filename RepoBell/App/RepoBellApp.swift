@@ -3,6 +3,7 @@ import SwiftUI
 @main
 @MainActor
 struct RepoBellApp: App {
+    @NSApplicationDelegateAdaptor(RepoBellAppDelegate.self) private var appDelegate
     @State private var appStore = AppStore()
 
     var body: some Scene {
