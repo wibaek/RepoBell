@@ -73,6 +73,27 @@ final class GitHubWebURLResolverTests: XCTestCase {
         XCTAssertEqual(invocations.count, 1)
     }
 
+    func testCacheEvictsOldestURLAndRetainsRecentURLs() async throws {
+        let limit = 2 * RepoBellPreferences.maximumRecentNotificationLimit
+        let runner = StubWebURLCommandRunner(results: Array(
+            repeating: response(status: 200, body: "https://github.com/wibaek/RepoBell/issues/1"),
+            count: limit + 3
+        ))
+        let resolver = makeResolver(runner: runner)
+        let threads = (0...limit).map { index in
+            makeThread(subjectAPIURL: URL(string: "https://api.github.com/repos/wibaek/RepoBell/issues/\(index)"))
+        }
+        for thread in threads {
+            _ = try await resolver.resolveWebURL(for: thread)
+        }
+        _ = try await resolver.resolveWebURL(for: threads[limit])
+        _ = try await resolver.resolveWebURL(for: threads[0])
+
+        let invocations = await runner.invocations
+        XCTAssertEqual(invocations.count, limit + 2)
+        XCTAssertTrue(invocations.last?.arguments.contains("repos/wibaek/RepoBell/issues/0") == true)
+    }
+
     func testRejectsNonGitHubAPIURLWithoutExecutingIt() async {
         let runner = StubWebURLCommandRunner(results: [])
         let resolver = makeResolver(runner: runner)

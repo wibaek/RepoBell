@@ -17,7 +17,10 @@ protocol GitHubWebURLResolving: Sendable {
 
 actor GitHubWebURLResolver: GitHubWebURLResolving {
     private let client: GitHubCLIClient
+    private static let cacheLimit = 2 * RepoBellPreferences.maximumRecentNotificationLimit
     private var cachedWebURLByAPIURL: [URL: URL] = [:]
+    private var cacheKeys: [URL] = []
+    private var oldestKeyIndex = 0
 
     init(client: GitHubCLIClient = GitHubCLIClient()) {
         self.client = client
@@ -48,7 +51,7 @@ actor GitHubWebURLResolver: GitHubWebURLResolving {
 
             do {
                 let webURL = try await resolve(endpoint: endpoint)
-                cachedWebURLByAPIURL[apiURL] = webURL
+                cache(webURL, for: apiURL)
                 return webURL
             } catch GitHubWebURLResolutionError.resourceUnavailable {
                 continue
@@ -56,6 +59,20 @@ actor GitHubWebURLResolver: GitHubWebURLResolving {
         }
 
         throw GitHubWebURLResolutionError.resourceUnavailable
+    }
+
+    private func cache(_ webURL: URL, for apiURL: URL) {
+        // Another lookup for the same key may have finished while awaiting gh.
+        guard cachedWebURLByAPIURL.updateValue(webURL, forKey: apiURL) == nil else {
+            return
+        }
+        if cacheKeys.count < Self.cacheLimit {
+            cacheKeys.append(apiURL)
+        } else {
+            cachedWebURLByAPIURL.removeValue(forKey: cacheKeys[oldestKeyIndex])
+            cacheKeys[oldestKeyIndex] = apiURL
+            oldestKeyIndex = (oldestKeyIndex + 1) % Self.cacheLimit
+        }
     }
 
     private func resolve(endpoint: String) async throws -> URL {
