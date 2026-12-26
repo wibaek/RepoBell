@@ -35,6 +35,24 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
   -destination 'platform=macOS'
 ```
 
+## Swift 코드 조각 실행
+
+앱을 빌드하지 않고 모델 동작을 확인할 때는 필요한 소스 파일을 순서대로 지정하고 실행할 코드를 표준 입력으로 전달합니다.
+
+```sh
+./script/swift_probe.sh \
+  RepoBell/Models/GitHubNotificationThread.swift \
+  RepoBell/Models/NotificationState.swift \
+  RepoBell/Stores/NotificationLedger.swift <<'SWIFT'
+var ledger = NotificationLedger()
+_ = ledger.ingest([], recentLimit: 10)
+print(ledger.state.hasCompletedInitialSync)
+SWIFT
+```
+
+매번 현재 소스와 입력을 한 파일로 합쳐 실행합니다. 모듈 캐시는 작업 트리의 `.build/SwiftModuleCache`에서 재사용합니다.
+여러 파일을 합치면 파일 단위 접근 제어가 달라질 수 있으므로 회귀 검증에는 테스트를 사용합니다.
+
 ## 프로젝트 구조
 
 - `App`: SwiftUI scene과 AppKit delegate 연결
