@@ -14,6 +14,56 @@ final class GitHubAuthenticationServiceTests: XCTestCase {
         XCTAssertEqual(result.exitCode, 0)
     }
 
+    func testCancellationStopsRunningCommand() async throws {
+        let marker = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let task = Task {
+            try await ProcessRunner().run(
+                executableURL: URL(fileURLWithPath: "/bin/sh"),
+                arguments: ["-c", "echo $$ > \"$1\"; exec /bin/sleep 10", "test", marker.path]
+            )
+        }
+        defer { task.cancel() }
+        var childPID: Int32?
+        for _ in 0..<500 {
+            if let contents = try? String(contentsOf: marker, encoding: .utf8),
+               let pid = Int32(contents.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                childPID = pid
+                break
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let pid = try XCTUnwrap(childPID)
+        let start = ContinuousClock.now
+        task.cancel()
+        await XCTAssertThrowsErrorAsync(try await task.value) { error in
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertLessThan(start.duration(to: .now), .seconds(5))
+        let result = kill(pid, 0)
+        let code = errno
+        XCTAssertEqual(result, -1)
+        XCTAssertEqual(code, ESRCH)
+    }
+
+    func testTimeoutReportsTransportError() async {
+        await XCTAssertThrowsErrorAsync(try await ProcessRunner(timeout: .milliseconds(100)).run(
+            executableURL: URL(fileURLWithPath: "/bin/sleep"),
+            arguments: ["5"]
+        )) { error in
+            XCTAssertEqual((error as? URLError)?.code, .timedOut)
+        }
+    }
+
+    func testLaunchFailureReturnsError() async {
+        await XCTAssertThrowsErrorAsync(try await ProcessRunner().run(
+            executableURL: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString),
+            arguments: []
+        )) { error in
+            XCTAssertFalse(error is CancellationError)
+        }
+    }
+
     func testReturnsAuthenticatedAccountFromActiveGitHubLogin() async throws {
         let runner = StubCommandRunner(results: [
             CommandResult(
