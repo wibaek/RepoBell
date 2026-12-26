@@ -159,6 +159,9 @@ final class AppStoreTests: XCTestCase {
         let thread = makeThread(id: "42")
         let readService = StubNotificationReadService()
         let store = AppStore(
+            authenticationService: StubGitHubAuthenticator(
+                result: .success(.init(login: "wibaek"))
+            ),
             pollingService: StubNotificationPoller(result: .success(NotificationPollingResult(
                 changedThreads: [],
                 recentThreads: [thread],
@@ -182,6 +185,9 @@ final class AppStoreTests: XCTestCase {
     func testMarkThreadAsReadKeepsMenuSnapshotWhenGitHubFails() async {
         let thread = makeThread(id: "42")
         let store = AppStore(
+            authenticationService: StubGitHubAuthenticator(
+                result: .success(.init(login: "wibaek"))
+            ),
             pollingService: StubNotificationPoller(result: .success(NotificationPollingResult(
                 changedThreads: [],
                 recentThreads: [thread],
@@ -203,6 +209,9 @@ final class AppStoreTests: XCTestCase {
     func testMenuBarStateShowsUnreadBadgeAndValidatesRecentLimit() async {
         let thread = makeThread(id: "42")
         let store = AppStore(
+            authenticationService: StubGitHubAuthenticator(
+                result: .success(.init(login: "wibaek"))
+            ),
             pollingService: StubNotificationPoller(result: .success(NotificationPollingResult(
                 changedThreads: [],
                 recentThreads: [thread],
