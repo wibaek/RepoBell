@@ -8,6 +8,36 @@ struct GitHubAPIResponse: Equatable, Sendable {
     func header(named name: String) -> String? {
         headers[name.lowercased()]
     }
+
+    var isRateLimited: Bool {
+        statusCode == 429 || (statusCode == 403 && (
+            header(named: "Retry-After") != nil || header(named: "X-RateLimit-Remaining") == "0"
+        ))
+    }
+
+    func retryDelay(now: Date) -> TimeInterval? {
+        if let retryAfter = header(named: "Retry-After") {
+            if let seconds = TimeInterval(retryAfter), seconds.isFinite, seconds >= 0 {
+                return seconds
+            }
+
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = TimeZone(secondsFromGMT: 0)
+            formatter.dateFormat = "EEE',' dd MMM yyyy HH':'mm':'ss z"
+            if let date = formatter.date(from: retryAfter) {
+                return max(0, date.timeIntervalSince(now))
+            }
+        }
+
+        if let reset = header(named: "X-RateLimit-Reset"),
+           let resetTimestamp = TimeInterval(reset), resetTimestamp.isFinite
+        {
+            return max(0, Date(timeIntervalSince1970: resetTimestamp).timeIntervalSince(now))
+        }
+
+        return nil
+    }
 }
 
 enum GitHubAPIResponseParserError: Error, Equatable, Sendable {

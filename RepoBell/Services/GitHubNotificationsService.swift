@@ -122,44 +122,15 @@ struct GitHubNotificationsService: GitHubNotificationsFetching {
             return
         case 401:
             throw GitHubNotificationsError.authenticationRequired
-        case 403:
-            if response.header(named: "Retry-After") != nil
-                || response.header(named: "X-RateLimit-Remaining") == "0"
-            {
-                throw GitHubNotificationsError.rateLimited(retryAfter: retryDelay(from: response))
-            }
+        case 403 where !response.isRateLimited:
             throw GitHubNotificationsError.permissionDenied
-        case 429:
-            throw GitHubNotificationsError.rateLimited(retryAfter: retryDelay(from: response))
+        case 403, 429:
+            throw GitHubNotificationsError.rateLimited(retryAfter: response.retryDelay(now: now()))
         case 500 ... 599:
             throw GitHubNotificationsError.serverUnavailable(statusCode: response.statusCode)
         default:
             throw GitHubNotificationsError.requestFailed(statusCode: response.statusCode)
         }
-    }
-
-    private func retryDelay(from response: GitHubAPIResponse) -> TimeInterval? {
-        if let retryAfter = response.header(named: "Retry-After") {
-            if let seconds = TimeInterval(retryAfter), seconds >= 0 {
-                return seconds
-            }
-
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.timeZone = TimeZone(secondsFromGMT: 0)
-            formatter.dateFormat = "EEE',' dd MMM yyyy HH':'mm':'ss z"
-            if let date = formatter.date(from: retryAfter) {
-                return max(0, date.timeIntervalSince(now()))
-            }
-        }
-
-        if let reset = response.header(named: "X-RateLimit-Reset"),
-           let resetTimestamp = TimeInterval(reset)
-        {
-            return max(0, Date(timeIntervalSince1970: resetTimestamp).timeIntervalSince(now()))
-        }
-
-        return nil
     }
 
     private func decodeThreads(from data: Data) throws -> [GitHubNotificationThread] {

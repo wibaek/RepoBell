@@ -107,6 +107,8 @@ actor NotificationPollingService: NotificationPolling {
                     throw GitHubNotificationsError.cliUnavailable
                 case .authenticationRequired:
                     throw GitHubNotificationsError.authenticationRequired
+                case let .rateLimited(retryAfter):
+                    throw GitHubNotificationsError.rateLimited(retryAfter: retryAfter)
                 case .transportUnavailable:
                     throw GitHubNotificationsError.transportUnavailable
                 case let .serverUnavailable(statusCode):

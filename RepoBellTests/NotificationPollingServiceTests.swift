@@ -130,6 +130,38 @@ final class NotificationPollingServiceTests: XCTestCase {
         XCTAssertEqual(result.recentThreads.first(where: { $0.id == "2" })?.webURL, webURL(id: "2"))
     }
 
+    func testRateLimitStopsFurtherLookupsAndPreservesValidator() async throws {
+        let fileURL = makeTemporaryFileURL()
+        defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }
+        let store = NotificationStateStore(fileURL: fileURL)
+        let baseline = NotificationState(hasCompletedInitialSync: true, lastModified: "previous")
+        try await store.save(baseline)
+        let fetcher = SequenceNotificationsFetcher(responses: [
+            .updated(
+                threads: (1...50).map { makeThread(id: String($0), updatedAt: date(TimeInterval($0))) },
+                lastModified: "next",
+                pollInterval: 60
+            ),
+        ])
+        let resolver = StubWebURLResolver(fixedError: .rateLimited(retryAfter: 120))
+        let service = NotificationPollingService(
+            notificationsService: fetcher,
+            webURLResolver: resolver,
+            stateStore: store
+        )
+
+        do {
+            _ = try await service.poll()
+            XCTFail("Expected rate limit")
+        } catch let error as GitHubNotificationsError {
+            XCTAssertEqual(error, .rateLimited(retryAfter: 120))
+        }
+        let ids = await resolver.resolvedIDs()
+        let state = try await store.load()
+        XCTAssertEqual(ids, ["1"])
+        XCTAssertEqual(state, baseline)
+    }
+
     func testAuthenticationFailureDuringResolutionAbortsBeforeSavingBaseline() async throws {
         let fileURL = makeTemporaryFileURL()
         defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }

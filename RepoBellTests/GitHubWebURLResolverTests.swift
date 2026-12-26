@@ -101,6 +101,27 @@ final class GitHubWebURLResolverTests: XCTestCase {
         )
     }
 
+    func testDistinguishesRateLimitsFromPermissionErrors() async {
+        let runner = StubWebURLCommandRunner(results: [
+            response(status: 429, body: "{}", exitCode: 1, headers: "Retry-After: 120\r\n"),
+            response(status: 403, body: "{}", exitCode: 1, headers: "X-RateLimit-Remaining: 0\r\n"),
+            response(status: 403, body: "{}", exitCode: 1),
+        ])
+        let resolver = makeResolver(runner: runner)
+        let thread = makeThread(
+            subjectAPIURL: URL(string: "https://api.github.com/repos/wibaek/RepoBell/issues/1")
+        )
+
+        for error: GitHubWebURLResolutionError in [
+            .rateLimited(retryAfter: 120), .rateLimited(retryAfter: nil), .permissionDenied,
+        ] {
+            await XCTAssertThrowsWebURLResolutionError(
+                try await resolver.resolveWebURL(for: thread),
+                equals: error
+            )
+        }
+    }
+
     func testMapsAuthenticationExitWithoutHTTPResponse() async {
         let runner = StubWebURLCommandRunner(results: [
             CommandResult(standardOutput: Data(), standardError: Data(), exitCode: 4),
@@ -148,9 +169,10 @@ private actor StubWebURLCommandRunner: CommandRunning {
 private func response(
     status: Int,
     body: String,
-    exitCode: Int32 = 0
+    exitCode: Int32 = 0,
+    headers: String = ""
 ) -> CommandResult {
-    let output = "HTTP/2.0 \(status) Status\r\nContent-Type: application/json\r\n\r\n\(body)"
+    let output = "HTTP/2.0 \(status) Status\r\n\(headers)Content-Type: application/json\r\n\r\n\(body)"
     return CommandResult(
         standardOutput: Data(output.utf8),
         standardError: Data(),

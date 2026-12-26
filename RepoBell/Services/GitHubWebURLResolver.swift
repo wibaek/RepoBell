@@ -4,6 +4,7 @@ enum GitHubWebURLResolutionError: Error, Equatable, Sendable {
     case cliUnavailable
     case authenticationRequired
     case permissionDenied
+    case rateLimited(retryAfter: TimeInterval?)
     case transportUnavailable
     case resourceUnavailable
     case serverUnavailable(statusCode: Int)
@@ -96,8 +97,10 @@ actor GitHubWebURLResolver: GitHubWebURLResolving {
             break
         case 401:
             throw GitHubWebURLResolutionError.authenticationRequired
-        case 403:
+        case 403 where !response.isRateLimited:
             throw GitHubWebURLResolutionError.permissionDenied
+        case 403, 429:
+            throw GitHubWebURLResolutionError.rateLimited(retryAfter: response.retryDelay(now: Date()))
         case 404:
             throw GitHubWebURLResolutionError.resourceUnavailable
         case 500 ... 599:
