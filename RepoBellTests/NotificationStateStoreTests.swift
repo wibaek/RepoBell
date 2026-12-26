@@ -42,6 +42,21 @@ final class NotificationStateStoreTests: XCTestCase {
         XCTAssertEqual(loadedState, state)
     }
 
+    func testSavingPreservesAllSeenUpdatesRegardlessOfKeyOrder() async throws {
+        let fileURL = makeTemporaryFileURL()
+        defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }
+        let store = NotificationStateStore(fileURL: fileURL)
+        let updates = Dictionary(uniqueKeysWithValues: (1...2000).map { id in
+            (String(id), Date(timeIntervalSince1970: TimeInterval(id)))
+        })
+        let state = NotificationState(hasCompletedInitialSync: true, seenThreadUpdates: updates)
+
+        try await store.save(state)
+        let loaded = try await store.load()
+
+        XCTAssertEqual(loaded, state)
+    }
+
     func testLegacyStateWithoutUnreadCountUsesZero() async throws {
         let fileURL = makeTemporaryFileURL()
         defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }

@@ -50,7 +50,6 @@ actor NotificationStateStore {
     private func makeEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .millisecondsSince1970
-        encoder.outputFormatting = [.sortedKeys]
         return encoder
     }
 
