@@ -35,6 +35,36 @@ final class GitHubNotificationsServiceTests: XCTestCase {
         XCTAssertTrue(invocations[0].arguments.contains("If-Modified-Since: Fri, 21 Aug 2026 06:40:00 GMT"))
     }
 
+    func testDecodesMixedTimestampPrecisionOnOnePage() async throws {
+        let body = ["20Z", "20.125Z", "21Z"].enumerated().map { index, time in
+            notificationJSON(id: String(index), type: "Issue")
+                .dropFirst().dropLast()
+                .replacingOccurrences(of: "20Z", with: time)
+        }.joined(separator: ",")
+        let runner = StubNotificationsCommandRunner(results: [
+            result(status: 200, headers: [:], body: "[\(body)]"),
+        ])
+        let response = try await makeService(runner: runner).fetchNotifications(ifModifiedSince: nil)
+
+        guard case let .updated(threads, _, _) = response, threads.count == 3 else {
+            return XCTFail("Expected three notifications")
+        }
+        XCTAssertEqual(threads[1].updatedAt.timeIntervalSince(threads[0].updatedAt), 0.125, accuracy: 0.001)
+        XCTAssertEqual(threads[2].updatedAt.timeIntervalSince(threads[0].updatedAt), 1)
+    }
+
+    func testRejectsMalformedTimestamp() async {
+        let body = notificationJSON(id: "1", type: "Issue")
+            .replacingOccurrences(of: "2026-08-21T06:43:20Z", with: "invalid")
+        let runner = StubNotificationsCommandRunner(results: [
+            result(status: 200, headers: [:], body: body),
+        ])
+        await XCTAssertThrowsNotificationsError(
+            try await makeService(runner: runner).fetchNotifications(ifModifiedSince: nil),
+            equals: .invalidResponse
+        )
+    }
+
     func testTreats304ExitFailureAsNotModified() async throws {
         let runner = StubNotificationsCommandRunner(results: [
             result(

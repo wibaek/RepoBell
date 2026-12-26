@@ -165,7 +165,17 @@ struct GitHubNotificationsService: GitHubNotificationsFetching {
     private func decodeThreads(from data: Data) throws -> [GitHubNotificationThread] {
         do {
             let notifications = try JSONDecoder().decode([NotificationDTO].self, from: data)
-            return try notifications.map { try $0.makeThread() }
+            let seconds = ISO8601DateFormatter()
+            let fractionalSeconds = ISO8601DateFormatter()
+            fractionalSeconds.formatOptions.insert(.withFractionalSeconds)
+            return try notifications.map { notification in
+                guard let date = seconds.date(from: notification.updatedAt)
+                    ?? fractionalSeconds.date(from: notification.updatedAt)
+                else {
+                    throw GitHubNotificationsError.invalidResponse
+                }
+                return notification.makeThread(updatedAt: date)
+            }
         } catch {
             throw GitHubNotificationsError.invalidResponse
         }
@@ -275,28 +285,15 @@ private struct NotificationDTO: Decodable {
         case updatedAt = "updated_at"
     }
 
-    func makeThread() throws -> GitHubNotificationThread {
-        let formatter = ISO8601DateFormatter()
-        let updatedDate: Date?
-        if let date = formatter.date(from: updatedAt) {
-            updatedDate = date
-        } else {
-            formatter.formatOptions.insert(.withFractionalSeconds)
-            updatedDate = formatter.date(from: updatedAt)
-        }
-
-        guard let updatedDate else {
-            throw GitHubNotificationsError.invalidResponse
-        }
-
-        return GitHubNotificationThread(
+    func makeThread(updatedAt: Date) -> GitHubNotificationThread {
+        GitHubNotificationThread(
             id: id,
             repositoryFullName: repository.fullName,
             title: subject.title,
             subjectType: GitHubSubjectType(apiValue: subject.type),
             reason: reason,
             unread: unread,
-            updatedAt: updatedDate,
+            updatedAt: updatedAt,
             subjectAPIURL: subject.url,
             latestCommentAPIURL: subject.latestCommentURL,
             webURL: nil
