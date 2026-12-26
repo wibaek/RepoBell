@@ -27,6 +27,18 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 
 ## 테스트
 
+로직을 수정할 때는 저장소 루트에서 SwiftPM으로 단위 테스트를 실행합니다.
+앱을 실행하지 않으며 같은 작업 트리의 빌드 결과를 재사용합니다.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
+```
+
+특정 테스트만 반복하려면 `swift test`에 `--filter NotificationLedgerTests`처럼 필터를 붙입니다.
+
+SwiftPM 대상에서 제외한 앱 진입점, SwiftUI 화면, 에셋까지 빌드하고 앱에서 테스트하려면
+CI와 같은 Xcode 테스트를 실행합니다.
+
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
   xcodebuild test \

@@ -8,7 +8,8 @@ final class AppStoreTests: XCTestCase {
             authenticationService: StubGitHubAuthenticator(
                 result: .success(.init(login: "wibaek"))
             ),
-            pollingService: StubNotificationPoller(result: .success(.empty))
+            pollingService: StubNotificationPoller(result: .success(.empty)),
+            systemNotifications: StubSystemNotifications()
         )
 
         store.togglePolling()
@@ -24,7 +25,8 @@ final class AppStoreTests: XCTestCase {
         let store = AppStore(
             authenticationService: StubGitHubAuthenticator(
                 result: .success(GitHubAccount(login: "wibaek"))
-            )
+            ),
+            systemNotifications: StubSystemNotifications()
         )
 
         await store.refreshAuthentication()
@@ -36,7 +38,8 @@ final class AppStoreTests: XCTestCase {
         let store = AppStore(
             authenticationService: StubGitHubAuthenticator(
                 result: .failure(GitHubAuthenticationError.authenticationRequired)
-            )
+            ),
+            systemNotifications: StubSystemNotifications()
         )
 
         await store.refreshAuthentication()
@@ -49,7 +52,10 @@ final class AppStoreTests: XCTestCase {
             .success(GitHubAccount(login: "wibaek")),
             .cancelled,
         ])
-        let store = AppStore(authenticationService: authenticator)
+        let store = AppStore(
+            authenticationService: authenticator,
+            systemNotifications: StubSystemNotifications()
+        )
 
         await store.refreshAuthentication()
         await store.refreshAuthentication()
@@ -71,6 +77,7 @@ final class AppStoreTests: XCTestCase {
                 result: .success(.init(login: "wibaek"))
             ),
             pollingService: poller,
+            systemNotifications: StubSystemNotifications(),
             now: { now }
         )
 
@@ -95,6 +102,7 @@ final class AppStoreTests: XCTestCase {
                 result: .success(.init(login: "wibaek"))
             ),
             pollingService: poller,
+            systemNotifications: StubSystemNotifications(),
             now: { now }
         )
 
@@ -124,7 +132,8 @@ final class AppStoreTests: XCTestCase {
             authenticationService: StubGitHubAuthenticator(
                 result: .success(.init(login: "wibaek"))
             ),
-            pollingService: poller
+            pollingService: poller,
+            systemNotifications: StubSystemNotifications()
         )
 
         _ = await store.pollNow()
@@ -222,7 +231,10 @@ final class AppStoreTests: XCTestCase {
 
     func testLaunchAtLoginUpdatesFromSystemService() {
         let launchAtLogin = StubLaunchAtLoginService(state: .disabled)
-        let store = AppStore(launchAtLoginService: launchAtLogin)
+        let store = AppStore(
+            systemNotifications: StubSystemNotifications(),
+            launchAtLoginService: launchAtLogin
+        )
 
         store.setLaunchAtLoginEnabled(true)
 
@@ -236,7 +248,10 @@ final class AppStoreTests: XCTestCase {
             state: .disabled,
             shouldFail: true
         )
-        let store = AppStore(launchAtLoginService: launchAtLogin)
+        let store = AppStore(
+            systemNotifications: StubSystemNotifications(),
+            launchAtLoginService: launchAtLogin
+        )
 
         store.setLaunchAtLoginEnabled(true)
 
@@ -249,7 +264,10 @@ final class AppStoreTests: XCTestCase {
             state: .disabled,
             shouldFail: true
         )
-        let store = AppStore(launchAtLoginService: launchAtLogin)
+        let store = AppStore(
+            systemNotifications: StubSystemNotifications(),
+            launchAtLoginService: launchAtLogin
+        )
 
         store.setLaunchAtLoginEnabled(true)
         store.refreshLaunchAtLoginState()
